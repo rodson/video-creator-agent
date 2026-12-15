@@ -11,8 +11,10 @@
 |------|------|---------|------|
 | Node.js | 22 LTS 及以上 | `node -v` | `v22.x` 或更高 |
 | pnpm | 9 及以上 | `pnpm -v` | `9.x` 或更高 |
-| ffmpeg / ffprobe | 7.0 及以上，含 `libx264`、`libass` | `ffmpeg -hide_banner -buildconf \| grep -E 'libx264\|libass'` | 两项均出现 |
-| Chromium | Playwright 自带 | `pnpm exec playwright install chromium` | 安装成功 |
+| ffmpeg / ffprobe | 7.0 及以上，用于代理、预裁、concat 与元数据校验 | `ffmpeg -version \| head -1` | 输出 `7.x` |
+| 无头浏览器 | Remotion Chrome Headless Shell | `pnpm exec remotion browser ensure` | 安装成功 |
+| 词级时间戳工具 | whisper.cpp 或 whisperX 其一 | 按所选工具文档对 `fixtures/media/narration_full.wav` 跑一次转录 | 输出词级时间戳 |
+| E2E 浏览器 | Playwright 自带 | `pnpm exec playwright install chromium` | 安装成功 |
 | 中文字体 | 系统内至少一款中文黑体 | `fc-list :lang=zh family` | 至少一行输出 |
 | 模型密钥 | 仅手动端到端验证需要 | `echo ${ANTHROPIC_API_KEY:+set}` | `set` |
 
@@ -33,9 +35,9 @@ curl -s 127.0.0.1:5174/api/health
 
 | 命令 | 覆盖内容 | 通过标准 |
 |------|---------|---------|
-| `pnpm test` | 契约 schema、时间轴数学、状态机、对齐算法、滤镜图构建 | 全部通过 |
+| `pnpm test` | 契约 schema、规格 → Remotion `inputProps` 适配、时间轴数学、状态机、对齐逻辑 | 全部通过 |
 | `pnpm test:api` | [HTTP 契约](./contracts/http-api.md) 全部错误码与阶段门禁 | 全部通过 |
-| `pnpm test:render` | 黄金样例：2 镜头 × 1.5 秒，三种画幅 | ffprobe 断言全部通过；抽样帧 SSIM ≥ 0.98 |
+| `pnpm test:render` | 黄金样例：2 镜头 × 1.5 秒，`renderStill`/`renderMedia` 出帧，三种画幅 | 同一帧两次渲染逐像素一致；ffprobe 断言全部通过；抽样帧 SSIM ≥ 0.98 |
 | `pnpm test:e2e` | 夹具回放的五阶段完整流程 | 全部通过 |
 
 ## 端到端场景

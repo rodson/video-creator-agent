@@ -2,9 +2,9 @@
 
 **功能**: 视频创作 Agent | **日期**: 2026-12-15 | **研究**: [../research.md](../research.md) R2、R4、R5
 
-合成规格是**渲染器的唯一输入**：浏览器预览（`packages/compositions`）与成片渲染（`packages/render`）消费同一份 JSON。
+合成规格是**渲染器的唯一输入**：浏览器预览（`<Player>`）与成片渲染（`renderMedia`）消费同一份 JSON。
 任何效果若不能在本规格中表达，两条渲染路径都不实现。规格由服务端从「已确认分镜 + 素材使用关系 + 旁白对齐 + 主题」推导而来，
-不由创作者直接编辑。
+不由创作者直接编辑。`packages/render` 的适配层把它转成 Remotion 的 `inputProps`，`packages/compositions` 是消费这些 props 的组件树。
 
 ## 顶层结构
 
@@ -38,7 +38,7 @@
 | `fingerprint` | string | 本镜头所有输入（含素材 sha256、入点出点、元素 spec、主题 revision）的哈希；相同则复用中间产物 |
 | `video` | VideoLayer \| null | 底层画面 |
 | `overlays` | OverlayLayer[] | 自下而上的叠加层 |
-| `transition_in` | `{ type, duration_frames }` | `type ∈ cut / crossfade / fade_black / whip` |
+| `transition_in` | `{ type, duration_frames }` | `type ∈ none / fade / slide / wipe`，对应 `@remotion/transitions` 的 `<TransitionSeries>` 预设 |
 | `original_audio` | `keep` \| `duck` \| `mute` | 素材原声处理 |
 | `placeholder` | `{ text }` \| null | 缺素材时显示说明文字（FR-021）；`kind = final` 时出现即视为规格无效 |
 
@@ -92,7 +92,8 @@
 }
 ```
 
-- `freeze_annotation`：在 `at_ms`（相对镜头起点）处定格画面 `hold_ms`，叠加标注后恢复播放；镜头总时长随之增加 `hold_ms`，由推导阶段计入 `duration_frames`。
+- `freeze_annotation`：在 `at_ms`（相对镜头起点）处定格画面 `hold_ms`，叠加标注后恢复播放；镜头总时长随之增加 `hold_ms`，
+  由推导阶段计入 `duration_frames`。实现用 Remotion 的 `<Freeze>`，不自行实现定格逻辑。
 - 所有坐标归一化到 0–1，相对于**输出画布**，保证三种画幅下位置一致。
 
 ## 旁白、音乐与字幕
@@ -116,18 +117,17 @@
 
 ## 图形组件契约（`packages/compositions`）
 
-每个 `generated` 元素对应一个 React 组件，统一实现：
+组件树是标准 Remotion 组合，不自定义时间轴或帧捕获接口：
 
-```ts
-interface CompositionElement<P> {
-  kind: string;
-  durationFrames(props: P, fps: number): number;
-  // 给定元素内的毫秒时间，在下一帧绘制完成后解析；不得依赖墙钟时间或 requestAnimationFrame 的累计值
-  seek(props: P, tMs: number): Promise<void>;
-}
-```
+- 每个 `generated` 元素对应一个 React 组件，放在 `<Sequence>` 或 `<TransitionSeries>` 中，
+  时间由 `useCurrentFrame()` 与 `useVideoConfig()` 驱动；**不得**依赖墙钟时间、
+  `Date.now()`、未设种子的随机数或 `requestAnimationFrame` 累计值。
+- 战术动画用 `@remotion/three`；转场用 `@remotion/transitions`；字幕用 `@remotion/captions`；
+  字体用 `@remotion/fonts` 的 `loadFont` 配合 `delayRender`/`continueRender`。
+- 素材入点/出点由 `<OffthreadVideo>` 的 `startFrom`/`endAt` 表达；原声与音乐压低由 `<Audio>` 的 `volume` 函数表达；
+  定格由 `<Freeze>` 表达。
 
-- **确定性**：相同 `props` 与 `tMs` 必须输出逐像素相同的画面（黄金样例测试依赖）。
+- **确定性**：相同 `inputProps` 与帧号必须输出逐像素相同的画面（黄金样例测试依赖）。
 - **透明背景**：叠加层组件背景必须透明；整幅图形镜头使用主题辅色作为背景。
 - **字体就绪**：首帧渲染前必须等待 `document.fonts.ready`；字体缺字时回退到 `fallback_font_family`。
 

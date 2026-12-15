@@ -99,13 +99,13 @@ Project 1──* Job                       （可恢复的后台任务）
 | Shot.source_type | enum | `creator_asset` `tactic_animation` `stat_card` `title` `annotation` | FR-009 |
 | Shot.framing / camera_motion | string | 景别构图建议、运镜或动效 | FR-009 |
 | Shot.narration / on_screen_text | string | — | FR-009 |
-| Shot.transition_in | enum | `cut` `crossfade` `fade_black` `whip`；时长 ≤ 镜头时长的一半 | FR-009 |
+| Shot.transition_in | enum | `none` `fade` `slide` `wipe`（`@remotion/transitions` 预设）；时长 ≤ 镜头时长的一半 | FR-009 |
 | Shot.music_cue / sfx | string | — | FR-009 |
 | Shot.original_audio | enum | `keep` `duck` `mute`；默认 `duck` | FR-009、边界情况 |
 | Shot.fit_mode | enum | `contain_blur` `contain_solid` `crop`；默认 `contain_blur` | FR-022 |
 | Shot.crop_rect | {x,y,w,h} \| null | 仅 `fit_mode = crop` 时必填；归一化 0–1 | FR-022 |
 | Shot.speed | number | 0.25–4，默认 1；仅允许由修订写入 | 用户故事 6 |
-| Shot.freeze_annotations | Annotation[] | 每项含 `at_ms`、`hold_ms`、`kind`（circle/arrow/text）与几何 | FR-026、用户故事 5 场景 4 |
+| Shot.freeze_annotations | Annotation[] | 每项含 `at_ms`、`hold_ms`、`kind`（circle/arrow/text）与几何；由 Remotion `<Freeze>` 实现 | FR-026、用户故事 5 场景 4 |
 
 **校验**：
 - 每个已确认脚本段落至少对应一个镜头（FR-010、SC-002）。
